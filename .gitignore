@@ -9,3 +9,6 @@ modelo/extractores/*.onnx
 
 # Salidas del pipeline de CI (reportes de pruebas y de la compuerta)
 resultados/
+
+# Bitácora local del reconciliador GitOps (evidencia en evidencias/gitops/)
+despliegue/bitacora/

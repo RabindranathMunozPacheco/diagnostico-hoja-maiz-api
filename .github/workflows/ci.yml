@@ -1,11 +1,13 @@
 # Pipeline de CI/CD del clasificador de hoja de maíz.
 #
 # En cada pull request y en cada push a main:
-#   pruebas-codigo ──┐
-#   pruebas-datos ───► compuerta-modelo
+#   pruebas-codigo ──────────────────────┐
+#   pruebas-datos ───► compuerta-modelo ──┴─► imagen (solo en push a main y en tags v*)
 #
 # Cada job arranca en una máquina Ubuntu nueva y vacía, así que aquí se comprueba que el repositorio funcione solo
-# con lo que está en Git (sin la caché ni las carpetas de mi computadora).
+# con lo que está en Git (sin la caché ni las carpetas de mi computadora). La imagen publicada en GHCR es la que el
+# reconciliador del laboratorio despliega (despliegue/reconciliador.py): producción = el último commit de main que
+# pasó todo el pipeline. Si algo falla, no se publica imagen y producción se queda donde estaba.
 name: CI
 
 on:
@@ -136,3 +138,51 @@ jobs:
         with:
           name: compuerta-modelo
           path: resultados/compuerta.json
+
+  imagen:
+    name: Imagen Docker (publicar en GHCR)
+    needs: [pruebas-codigo, compuerta-modelo]
+    if: github.event_name == 'push'   # en un pull request solo se prueba; se publica al integrar en main o con un tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write                 # único job con permiso de escribir: publicar en el registro de imágenes
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Entrar al registro de imágenes de GitHub (GHCR)
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # token temporal que GitHub crea para esta ejecución
+
+      - name: Etiquetas de la imagen (commit, rama y versión)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGEN }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+
+      - name: Construir y publicar
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}  # incluye org.opencontainers.image.revision = commit completo
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Resumen
+        run: |
+          echo "## Imagen publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

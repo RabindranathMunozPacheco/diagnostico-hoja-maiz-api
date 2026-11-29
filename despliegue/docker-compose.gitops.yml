@@ -1,0 +1,13 @@
+# Ajuste del laboratorio (monitoreo/docker-compose.yml) para el despliegue GitOps.
+#
+# En el laboratorio de la Actividad 8 la API montaba la carpeta modelo/ de mi computadora, así que servía el registro
+# que hubiera en el disco, no el que está en Git. Aquí la API corre la imagen publicada por el CI para un commit de
+# main, que ya trae dentro su modelo y su registro: lo que corre es exactamente lo que pasó el pipeline.
+# El reconciliador (despliegue/reconciliador.py) es el único que levanta este servicio, con IMAGEN_API definida.
+services:
+  api:
+    image: ${IMAGEN_API:?el reconciliador define IMAGEN_API}
+    build: !reset null
+    volumes: !reset []
+    environment:
+      ENTORNO: laboratorio-gitops
