@@ -22,5 +22,8 @@ El conjunto con lluvia se reporta pero no bloquea: cambiar de modelo por tempora
 - La v3 pasa (F1 0.62 en el golden set, 3.3 % de enfermas como sanas) y reproduce exactamente su ficha (F1 0.6582) tanto
   en Windows como en Linux. La v2 defectuosa se rechaza (F1 0.45, 30 % de enfermas como sanas).
 - Con la protección de rama, un pull request que cambie el champion a una versión mala no se puede integrar.
+- La revisión de reproducibilidad encontró que la ficha de la v1 y la de la v3 usan el mismo nombre
+  (`enferma_como_sana`) para dos métricas distintas: sin umbral en la v1 (11.4 %) y con umbral en la v3. La compuerta
+  ahora compara siempre la métrica con el umbral, que es la que se sirve (v1: 7.95 %, igual a lo medido en la Fase II).
 - La compuerta usa umbrales fijos; un modelo que gane en promedio pero pierda en una condición específica todavía
   depende de la revisión humana del pull request.
