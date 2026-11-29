@@ -59,11 +59,11 @@ def metricas(y, proba, clases, umbral):
             "sana_como_enferma": round(float(np.mean(enferma[y == "Sana"])), 4)}
 
 
-def _lluvia_en_cache(nombre, filas):
+def _lluvia_en_cache(nombre, filas, transformar=datos.lluvia):
     ruta = LOCALES / f"caracteristicas_{nombre}.parquet"
     if ruta.exists():
         return pd.read_parquet(ruta).set_index("id")
-    imagenes = [datos.lluvia(datos.imagen(f)) for _, f in filas.iterrows()]
+    imagenes = [transformar(datos.imagen(f)) for _, f in filas.iterrows()]
     c = caracteristicas_imagenes(imagenes)
     c.insert(0, "id", filas["id"].values)
     ruta.parent.mkdir(parents=True, exist_ok=True)
@@ -77,7 +77,10 @@ def conjuntos():
     golden_ids = [f["id"] for f in json.loads((datos.RAIZ / "monitoreo" / "golden_set.json")
                                               .read_text(encoding="utf-8"))["fotos"]]
     prueba = tabla[tabla["parte"] == "prueba"]
-    normal = datos.caracteristicas(prueba["id"])
+    try:
+        normal = datos.caracteristicas(prueba["id"])
+    except FileNotFoundError:                       # en el CI no está la carpeta de la Actividad 5: se recalculan
+        normal = _lluvia_en_cache("prueba_normal", prueba, transformar=lambda im: im)
     lluvia = _lluvia_en_cache("prueba_lluvia", prueba)
     return {"golden": (normal.loc[golden_ids], tabla.loc[golden_ids, "clase"].values),
             "adverso": (lluvia.loc[golden_ids], tabla.loc[golden_ids, "clase"].values),

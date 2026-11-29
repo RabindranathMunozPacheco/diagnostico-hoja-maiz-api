@@ -6,3 +6,6 @@ __pycache__/
 
 # Extractores ONNX: pesos derivados de un modelo con licencia "other"; se regeneran con escalamiento/exportar_onnx.py
 modelo/extractores/*.onnx
+
+# Salidas del pipeline de CI (reportes de pruebas y de la compuerta)
+resultados/

@@ -1,8 +1,10 @@
 """Acceso a las fotos y características de la Actividad 5 (línea base, golden set, tráfico simulado y reentrenamiento).
 
 Las fotos no se suben al repositorio porque el dataset no declara licencia: se toman de la caché de Hugging Face
-(o se descargan) en la revisión fija y se comprueba el sha256 de cada una. Las características de MobileNetV2 y la
-tabla de clases, sesiones y grupos salen de la Actividad 5 (DIR_ACT5, por defecto ../../actividad5/Actividad5).
+(o se descargan) en la revisión fija y se comprueba el sha256 de cada una. La tabla de clases, sesiones y grupos de la
+Actividad 5 sí va al repositorio (datos/maiz_parcela.csv: solo metadatos, sin fotos) para que el pipeline de CI no
+dependa de carpetas de mi computadora. Las características de MobileNetV2 calculadas en la Actividad 5 se usan si
+están (DIR_ACT5, por defecto ../../actividad5/Actividad5); si no, scripts/evaluacion.py las recalcula de las fotos.
 
 Partes del dataset (las mismas de la Actividad 5 y la Fase II):
     prueba         las 221 fotos de pruebas/prueba_act5.json (primer fold de StratifiedGroupKFold, semilla 42)
@@ -29,6 +31,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))                       # para importar app.* desde los scripts
 
 ACT5 = Path(os.environ.get("DIR_ACT5", RAIZ.parents[1] / "actividad5" / "Actividad5"))
+TABLA = RAIZ / "datos" / "maiz_parcela.csv"               # copia de la Actividad 5 (sin fotos)
+PARQUET_ACT5 = ACT5 / "datos" / "datos_limp" / "caracteristicas.parquet"
 PRUEBA = json.loads((RAIZ / "pruebas" / "prueba_act5.json").read_text(encoding="utf-8"))
 REPO, TIPO, REVISION = PRUEBA["repositorio"], PRUEBA["tipo"], PRUEBA["revision"]
 CLASES = ["Mancha gris", "Roya común", "Sana", "Tizón"]
@@ -36,7 +40,7 @@ CLASES = ["Mancha gris", "Roya común", "Sana", "Tizón"]
 
 def tabla():
     """Una fila por foto (1,078) con id, ruta, sha256, clase, sesión, grupo y parte (prueba o entrenamiento)."""
-    df = pd.read_csv(ACT5 / "datos" / "datos_limp" / "maiz_parcela.csv", encoding="utf-8")
+    df = pd.read_csv(TABLA, encoding="utf-8")
     ids_prueba = {f["id"] for f in PRUEBA["fotos"]}
     df["parte"] = np.where(df["id"].isin(ids_prueba), "prueba", "entrenamiento")
     return df
@@ -44,7 +48,9 @@ def tabla():
 
 def caracteristicas(ids=None):
     """Características de MobileNetV2 calculadas en la Actividad 5 (fotos originales), indexadas por id."""
-    c = pd.read_parquet(ACT5 / "datos" / "datos_limp" / "caracteristicas.parquet").set_index("id")
+    if not PARQUET_ACT5.exists():
+        raise FileNotFoundError(PARQUET_ACT5)
+    c = pd.read_parquet(PARQUET_ACT5).set_index("id")
     return c if ids is None else c.loc[list(ids)]
 
 

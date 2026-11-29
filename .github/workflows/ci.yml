@@ -1,20 +1,29 @@
-# Integración continua: corre las pruebas de la API en cada push a main y en cada pull request.
-# Cada ejecución arranca en una máquina Ubuntu nueva y vacía, así que aquí se comprueba que el repositorio
-# funcione solo con lo que está en Git (sin la caché ni las carpetas de mi computadora).
+# Pipeline de CI/CD del clasificador de hoja de maíz.
+#
+# En cada pull request y en cada push a main:
+#   pruebas-codigo ──┐
+#   pruebas-datos ───► compuerta-modelo
+#
+# Cada job arranca en una máquina Ubuntu nueva y vacía, así que aquí se comprueba que el repositorio funcione solo
+# con lo que está en Git (sin la caché ni las carpetas de mi computadora).
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:          # botón "Run workflow" en la pestaña Actions
 
 permissions:
-  contents: read              # solo lectura: este workflow no publica nada
+  contents: read              # por defecto solo lectura; el job de la imagen pide permiso para publicar
 
 concurrency:                  # si llega otro push a la misma rama, se cancela la ejecución anterior
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  IMAGEN: ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api
 
 jobs:
   pruebas-codigo:
@@ -52,3 +61,78 @@ jobs:
         with:
           name: reporte-pytest
           path: resultados/pytest.xml
+
+  pruebas-datos:
+    name: Pruebas de datos (pandera + sha256 + PSI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Caché de las fotos y del extractor (Hugging Face)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-datos-${{ hashFiles('datos/maiz_parcela.csv', 'modelo/versiones/*/ficha_modelo.json') }}
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Descargar las fotos del origen (revisión fija)
+        run: python scripts/descargar_datos.py
+
+      - name: Correr las pruebas de datos
+        run: python -m pytest pruebas_datos -v -s --junitxml=resultados/pruebas_datos.xml
+
+      - name: Guardar el reporte
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-pruebas-datos
+          path: resultados/pruebas_datos.xml
+
+  compuerta-modelo:
+    name: Compuerta del modelo (champion del registro)
+    needs: pruebas-datos        # con datos rotos no tiene caso evaluar el modelo
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Caché de las fotos y del extractor (Hugging Face)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-datos-${{ hashFiles('datos/maiz_parcela.csv', 'modelo/versiones/*/ficha_modelo.json') }}
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Descargar las fotos del origen (revisión fija)
+        run: python scripts/descargar_datos.py
+
+      - name: Evaluar la versión champion contra el SLO
+        run: python scripts/compuerta_ci.py
+
+      - name: Guardar el resultado de la compuerta
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compuerta-modelo
+          path: resultados/compuerta.json
