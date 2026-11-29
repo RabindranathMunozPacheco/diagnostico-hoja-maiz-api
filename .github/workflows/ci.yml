@@ -1,0 +1,54 @@
+# Integración continua: corre las pruebas de la API en cada push a main y en cada pull request.
+# Cada ejecución arranca en una máquina Ubuntu nueva y vacía, así que aquí se comprueba que el repositorio
+# funcione solo con lo que está en Git (sin la caché ni las carpetas de mi computadora).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # botón "Run workflow" en la pestaña Actions
+
+permissions:
+  contents: read              # solo lectura: este workflow no publica nada
+
+concurrency:                  # si llega otro push a la misma rama, se cancela la ejecución anterior
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas-codigo:
+    name: Pruebas de código (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Bajar el repositorio
+        uses: actions/checkout@v7
+
+      - name: Instalar Python (la versión de .python-version)
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Caché del extractor MobileNetV2 (Hugging Face)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('modelo/versiones/*/ficha_modelo.json') }}
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Correr las pruebas
+        run: python -m pytest pruebas -v --junitxml=resultados/pytest.xml
+
+      - name: Guardar el reporte de pruebas
+        if: always()            # también cuando alguna prueba falla: es cuando más sirve
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-pytest
+          path: resultados/pytest.xml

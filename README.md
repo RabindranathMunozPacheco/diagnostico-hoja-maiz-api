@@ -1,5 +1,7 @@
 # Diagnóstico de hoja de maíz: API y página web
 
+[![CI](https://github.com/RabindranathMunozPacheco/diagnostico-hoja-maiz-api/actions/workflows/ci.yml/badge.svg)](https://github.com/RabindranathMunozPacheco/diagnostico-hoja-maiz-api/actions/workflows/ci.yml)
+
 Servicio que recibe la foto de una hoja de maíz y responde si está sana o qué enfermedad tiene (Mancha gris, Tizón o Roya común). Es la fase 2 del proyecto de la app de diagnóstico para la asociación de productores: el modelo que se eligió y validó en las actividades 5 y 6 ahora queda empaquetado como una API REST con una página web que la consume.
 
 - **Backend:** API REST con FastAPI (`app/`).
