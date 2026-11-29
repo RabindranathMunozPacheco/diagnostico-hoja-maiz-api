@@ -3,3 +3,4 @@
 pytest==8.4.2        # la 9.x falla con un error interno en Python 3.10.0
 httpx==0.28.1
 pandera==0.36.0      # esquema de los datos (pruebas_datos/)
+pyarrow==24.0.0        # parquet de características (scripts/evaluacion.py); faltaba y el CI lo detectó

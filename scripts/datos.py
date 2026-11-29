@@ -30,7 +30,7 @@ from PIL import Image, ImageEnhance, ImageFilter
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))                       # para importar app.* desde los scripts
 
-ACT5 = Path(os.environ.get("DIR_ACT5", RAIZ.parents[1] / "actividad5" / "Actividad5"))
+ACT5 = Path(os.environ.get("DIR_ACT5", RAIZ.parent.parent / "actividad5" / "Actividad5"))
 TABLA = RAIZ / "datos" / "maiz_parcela.csv"               # copia de la Actividad 5 (sin fotos)
 PARQUET_ACT5 = ACT5 / "datos" / "datos_limp" / "caracteristicas.parquet"
 PRUEBA = json.loads((RAIZ / "pruebas" / "prueba_act5.json").read_text(encoding="utf-8"))
