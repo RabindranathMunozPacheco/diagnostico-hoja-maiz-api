@@ -319,6 +319,40 @@ Se cambia con variables de entorno, sin tocar el código (ver `.env.example`):
 | `PORT` | `8000` | Solo con el `Procfile`: el puerto que asigna el PaaS |
 | `OMP_NUM_THREADS` | `1` en la imagen | Con CPU limitado los hilos de PyTorch se estorban (ver `evidencias/carga/`) |
 
+## Pipeline CI/CD y GitOps (Fase III)
+
+Desde la v0.7.0 los cambios llegan a producción solo a través de Git:
+
+```
+pull request ─► CI (GitHub Actions)                                   ─► merge a main ─► imagen en GHCR ─► reconciliador ─► laboratorio
+                 ├─ pruebas de código (19 pytest)                                          sha-<commit>     (pull cada 30 s)   (API + monitoreo)
+                 ├─ pruebas de datos (pandera, sha256, fuga, PSI)
+                 └─ compuerta del modelo (registro, sha256, reproducibilidad, SLO golden)
+```
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Workflow | `.github/workflows/ci.yml` | 4 jobs; la imagen solo se publica en push a `main` o con un tag `v*` |
+| Pruebas de datos | `pruebas_datos/test_datos.py`, `scripts/descargar_datos.py`, `datos/maiz_parcela.csv` | Esquema, particiones sin fuga, sha256 de las 1,078 fotos en la revisión fija, PSI contra la línea base |
+| Compuerta del modelo | `scripts/compuerta_ci.py` | Revisa el `champion` de `modelo/registro.json` (el estado deseado del modelo) |
+| Imagen | GHCR `ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api` | Una imagen inmutable por commit, con el modelo adentro |
+| Reconciliador | `despliegue/reconciliador.py`, `despliegue/docker-compose.gitops.yml` | Hace que el laboratorio corra el último commit de `main` que pasó el pipeline; verifica y regresa si falla |
+| Decisiones | `docs/decisiones/` | ADR de cada decisión técnica |
+
+**Cambiar de modelo o hacer rollback** = cambiar `alias.champion` en `modelo/registro.json` (o revertir un commit) en un
+pull request. La compuerta corre en el pull request y, con la protección de rama, no se puede integrar si falla.
+
+```bash
+# Correr en local lo mismo que el CI
+python -m pytest pruebas -v
+python scripts/descargar_datos.py && python -m pytest pruebas_datos -v
+python scripts/compuerta_ci.py
+
+# Reconciliador (con el laboratorio de monitoreo/ levantado)
+python despliegue/reconciliador.py              # continuo, cada 30 s
+python despliegue/reconciliador.py --una-vez    # un ciclo
+```
+
 ## Pruebas y evidencias
 
 Cada grupo de pruebas tiene su script y guarda sus resultados en `evidencias/`. Todos (menos pytest) se corren contra la API ya levantada, local o en el contenedor:
