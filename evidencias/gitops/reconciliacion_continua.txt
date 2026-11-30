@@ -1,0 +1,18 @@
+== Estado tras el despliegue
+imagen=ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api:sha-e86ef67 revision=e86ef6702f0d17d7396e700d870a02e01ac53b0b montajes=0 salud=healthy
+API: modelo en servicio v3 alias champion sha256 a32799802246
+
+== Segundo ciclo (ya sincronizado)
+[2026-11-29T05:17:58+00:00] inicio: repo=RabindranathMunozPacheco/diagnostico-hoja-maiz-api, rama=main, imagen=ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api, intervalo=30
+[2026-11-29T05:17:59+00:00] sincronizado: commit=e86ef67
+
+== Cambio manual: alguien levanta a mano la imagen vieja del laboratorio (0.4.0 con modelo/ montado)
+ Container diagnostico-hoja-maiz Starting 
+ Container diagnostico-hoja-maiz Started 
+imagen=diagnostico-hoja-maiz-api:0.4.0 revision= montajes=1
+
+== Siguiente ciclo del reconciliador
+[2026-11-29T05:18:01+00:00] inicio: repo=RabindranathMunozPacheco/diagnostico-hoja-maiz-api, rama=main, imagen=ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api, intervalo=30
+[2026-11-29T05:18:02+00:00] desplegando: de=-, a=e86ef67, imagen=ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api:sha-e86ef67
+[2026-11-29T05:18:12+00:00] desplegado: commit=e86ef67, segundos=10.0, detalle=modelo v3; diagnóstico de prueba 200 (Mancha gris)
+imagen=ghcr.io/rabindranathmunozpacheco/diagnostico-hoja-maiz-api:sha-e86ef67 revision=e86ef6702f0d17d7396e700d870a02e01ac53b0b montajes=0

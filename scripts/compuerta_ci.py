@@ -63,7 +63,12 @@ def revisar():
     modelo = sio.load(archivo)                     # StandardScaler + LogisticRegression: sin tipos "no confiables"
     metricas = evaluacion.evaluar(modelo, ficha["umbral_enferma"]["valor"])
 
-    registradas = ficha.get("metricas_prueba", {})
+    registradas = dict(ficha.get("metricas_prueba", {}))
+    # La ficha de la v1 (Actividad 8) guarda en "enferma_como_sana" la métrica SIN umbral y la del umbral en
+    # "con_umbral_enferma_como_sana"; las fichas de reentrenar.py ya usan "enferma_como_sana" con umbral. Se compara
+    # siempre la métrica con el umbral de la versión, que es la que se sirve. (Lo detectó esta misma revisión.)
+    if "con_umbral_enferma_como_sana" in registradas:
+        registradas["enferma_como_sana"] = registradas["con_umbral_enferma_como_sana"]
     difs = {k: round(abs(metricas["prueba"][k] - registradas[k]), 4)
             for k in ("f1_macro", "enferma_como_sana") if k in registradas}
     anotar("3. Reproducibilidad (221 fotos de prueba)",
